@@ -10,7 +10,7 @@ import com.example.demo.model.Personagem;
 @Service
 public class PersonagemService {
 
-    private final Personagem personagem = new Personagem("Guerreiro", 100);
+    private final Personagem personagem = new Personagem("Link", 100);
 
     public Personagem receberDano(int dano) {
 

@@ -16,7 +16,6 @@ import lombok.Setter;
 @Setter // Já vão nos dar os getters e setters dos atributos da classe sem precisar
         // implementar.
 public class Personagem {
-
     private String nome;
     private int vida;
 }
