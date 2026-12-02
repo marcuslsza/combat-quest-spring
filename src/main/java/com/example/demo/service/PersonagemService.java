@@ -2,6 +2,8 @@ package com.example.demo.service;
 
 import org.springframework.stereotype.Service;
 import com.example.demo.model.Personagem;
+import com.example.demo.model.Guerreiro;
+import com.example.demo.model.Mago;
 
 /**
  * PersonagemService
@@ -10,29 +12,33 @@ import com.example.demo.model.Personagem;
 @Service
 public class PersonagemService {
 
-    private final Personagem personagem = new Personagem("Link", 100);
+    private final Personagem personagemService = new Guerreiro("Link", 100);
 
     public Personagem receberDano(int dano) {
 
-        int novaVida = personagem.getVida() - dano;
+        int novaVida = personagemService.getVida() - dano;
 
         novaVida = Math.max(novaVida, 0);
-        personagem.setVida(novaVida);
+        personagemService.setVida(novaVida);
 
-        return personagem;
+        return personagemService;
     }
 
     public Personagem recuperarVida(int quantidade) {
 
-        int novaVida = personagem.getVida() + quantidade;
+        int novaVida = personagemService.getVida() + quantidade;
 
         novaVida = Math.min(novaVida, 100);
-        personagem.setVida(novaVida);
+        personagemService.setVida(novaVida);
 
-        return personagem;
+        return personagemService;
     }
 
     public Personagem buscarPersonagem() {
-        return personagem;
+        return personagemService;
+    }
+
+    public int buscarAtaque() {
+        return personagemService.getDano();
     }
 }

@@ -13,9 +13,7 @@ import lombok.Setter;
 @Setter
 public abstract class Inimigo {
     private String nome; /// Nome do inimigo.
-    private int defesa; /// Atributo de defesa do inimigo.
-    private int ataque; /// Atributo de ataque do inimigo.
-    private int energia; /// Atributo de energia do inimigo.
-    // private Estado estado; /// Controla o estado da missão.
-    // private Recompensa recompensa; /// Recompensa a ser fornecida pelo inimigo.
+    private int vida; /// Atributo de ataque do inimigo.
+    private int dano;
+
 }
