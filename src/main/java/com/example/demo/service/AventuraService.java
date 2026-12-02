@@ -4,6 +4,8 @@ import com.example.demo.model.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Set;
+
 @Service
 public class AventuraService {
 
@@ -12,16 +14,16 @@ public class AventuraService {
 
     private Aventura aventuraAtual;
 
-    // 1. Começa do zero no Cenário 1
-    public Aventura iniciarAventura() {
+    // 1. Inicia no cenário escolhido pelo jogador (1, 2 ou 3)
+    public Aventura iniciarAventura(int cenarioInicial) {
         Personagem heroi = personagemService.buscarPersonagem();
-        heroi.setVida(100); // Garante vida cheia no início da campanha
+        heroi.setVida(100);
 
-        this.aventuraAtual = montarCenario(1, heroi);
+        this.aventuraAtual = montarCenario(cenarioInicial, heroi);
         return this.aventuraAtual;
     }
 
-    // 2. Executa o turno dentro da batalha do cenário atual
+    // 2. Executa o turno
     public Aventura jogarTurno(int opcao) {
         if (aventuraAtual == null || aventuraAtual.isGameOver() || aventuraAtual.isAventuraConcluida()) {
             return aventuraAtual;
@@ -29,9 +31,9 @@ public class AventuraService {
 
         Batalha batalha = aventuraAtual.getBatalhaAtual();
 
-        // Se a luta atual já acabou, avisa para avançar de cenário
         if (batalha.isEncerrada()) {
-            batalha.setMensagemUltimoTurno("Inimigo já derrotado! Chame /aventura/avancar para ir ao próximo cenário.");
+            batalha.setMensagemUltimoTurno(
+                    "Inimigo derrotado! Escolha o próximo cenário via /aventura/ir-para/{numero}.");
             return aventuraAtual;
         }
 
@@ -39,11 +41,14 @@ public class AventuraService {
         Inimigo inimigo = batalha.getInimigo();
         StringBuilder log = new StringBuilder();
 
-        // Ação do Jogador
         if (opcao == 1) {
             int dano = 25;
             inimigo.setVida(Math.max(0, inimigo.getVida() - dano));
-            log.append("Você causou ").append(dano).append(" de dano! ");
+            if (heroi instanceof Atacar atacante) {
+                log.append(atacante.atacar()).append(" Causou ").append(dano).append(" de dano! ");
+            } else {
+                log.append("Você causou ").append(dano).append(" de dano! ");
+            }
         } else if (opcao == 2) {
             personagemService.recuperarVida(20);
             log.append("Você bebeu uma poção (+20 HP)! ");
@@ -53,12 +58,17 @@ public class AventuraService {
         if (inimigo.getVida() <= 0) {
             batalha.setEncerrada(true);
 
-            if (aventuraAtual.getCenarioAtual() == 3) {
+            // Registra que este cenário específico foi vencido
+            aventuraAtual.getCenariosConcluidos().add(aventuraAtual.getCenarioAtual());
+
+            // Só zera o jogo quando os 3 cenários estiverem na lista de concluídos
+            if (aventuraAtual.getCenariosConcluidos().size() == 3) {
                 aventuraAtual.setAventuraConcluida(true);
-                log.append(inimigo.getNome()).append(" caiu! Parabéns, você zerou os 3 cenários!");
+                log.append(inimigo.getNome()).append(" caiu! Você completou TODOS os 3 cenários!");
             } else {
-                log.append(inimigo.getNome()).append(" derrotado! Use /aventura/avancar para o cenário ")
-                        .append(aventuraAtual.getCenarioAtual() + 1).append(".");
+                log.append(inimigo.getNome()).append(" derrotado! Cenários concluídos: ")
+                        .append(aventuraAtual.getCenariosConcluidos())
+                        .append(". Escolha o próximo em /aventura/ir-para/{1, 2 ou 3}.");
             }
 
             batalha.setMensagemUltimoTurno(log.toString());
@@ -80,28 +90,35 @@ public class AventuraService {
         return aventuraAtual;
     }
 
-    // 3. Lógica de transição entre cenários
-    public Aventura avancarCenario() {
+    // 3. Viaja para qualquer cenário escolhido pelo jogador
+    public Aventura irParaCenario(int destino) {
         if (aventuraAtual == null) {
             throw new RuntimeException("Inicie a aventura primeiro.");
         }
         if (!aventuraAtual.getBatalhaAtual().isEncerrada()) {
             aventuraAtual.getBatalhaAtual()
-                    .setMensagemUltimoTurno("Você não pode fugir! Derrote o inimigo atual primeiro.");
+                    .setMensagemUltimoTurno("Você não pode sair no meio da batalha! Derrote o inimigo atual primeiro.");
+            return aventuraAtual;
+        }
+        if (aventuraAtual.getCenariosConcluidos().contains(destino)) {
+            aventuraAtual.getBatalhaAtual()
+                    .setMensagemUltimoTurno("Você já limpou o cenário " + destino + "! Escolha outro.");
             return aventuraAtual;
         }
         if (aventuraAtual.isGameOver() || aventuraAtual.isAventuraConcluida()) {
             return aventuraAtual;
         }
 
-        int proximoNumero = aventuraAtual.getCenarioAtual() + 1;
-        Personagem heroi = aventuraAtual.getBatalhaAtual().getPersonagem(); // Mantém o mesmo herói e sua vida atual
+        // Salva o histórico de cenários já vencidos antes de trocar de tela
+        Set<Integer> historico = aventuraAtual.getCenariosConcluidos();
+        Personagem heroi = aventuraAtual.getBatalhaAtual().getPersonagem();
 
-        this.aventuraAtual = montarCenario(proximoNumero, heroi);
+        this.aventuraAtual = montarCenario(destino, heroi);
+        this.aventuraAtual.setCenariosConcluidos(historico); // Restaura o histórico na nova tela
+
         return this.aventuraAtual;
     }
 
-    // Fábrica que cria o cenário e o inimigo correspondente
     private Aventura montarCenario(int numero, Personagem heroi) {
         return switch (numero) {
             case 1 -> new Aventura(1, "1. Floresta dos Goblins",
@@ -110,7 +127,7 @@ public class AventuraService {
                     new Batalha(heroi, new Inimigo("Vampiro Nobre", 80, 15)));
             case 3 -> new Aventura(3, "3. Trono das Sombras (Chefe)",
                     new Batalha(heroi, new Inimigo("Conde Drácula", 120, 20)));
-            default -> throw new IllegalArgumentException("Cenário inválido");
+            default -> throw new IllegalArgumentException("Cenário inválido! Escolha 1, 2 ou 3.");
         };
     }
 }

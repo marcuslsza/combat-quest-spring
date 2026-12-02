@@ -2,6 +2,8 @@ package com.example.demo.model;
 
 import lombok.Getter;
 import lombok.Setter;
+import java.util.HashSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -10,6 +12,7 @@ public class Aventura {
     private String nomeCenario;
     private Batalha batalhaAtual;
     private boolean aventuraConcluida;
+    private Set<Integer> cenariosConcluidos;
     private boolean gameOver;
 
     public Aventura(int cenarioAtual, String nomeCenario, Batalha batalhaAtual) {
