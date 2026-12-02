@@ -5,7 +5,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class Mago extends Personagem {
+public class Mago extends Personagem implements Atacar {
     int magia;
 
     public Mago(String nome, int vida) {
