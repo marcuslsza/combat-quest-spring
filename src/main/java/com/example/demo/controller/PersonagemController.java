@@ -2,16 +2,13 @@ package com.example.demo.controller;
 
 import com.example.demo.model.Personagem;
 import com.example.demo.service.PersonagemService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
 
-/**
- * PersonagemController
- */
+import java.util.List;
+
 @RestController
 @RequestMapping("/personagem")
-@RequiredArgsConstructor
 public class PersonagemController {
 
     @Autowired
@@ -20,6 +17,16 @@ public class PersonagemController {
     @GetMapping
     public Personagem buscarPersonagem() {
         return personagemService.buscarPersonagem();
+    }
+
+    @GetMapping("/todos")
+    public List<Personagem> listarPersonagens() {
+        return personagemService.listarPersonagens();
+    }
+
+    @PostMapping("/selecionar/{nome}")
+    public Personagem selecionarPersonagem(@PathVariable String nome) {
+        return personagemService.selecionarPersonagem(nome);
     }
 
     @PostMapping("/dano/{dano}")

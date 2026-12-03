@@ -20,9 +20,8 @@ public class AventuraService {
 
     // 1. Monta a árvore e inicia no nó raiz
     public Aventura iniciarAventura() {
+        personagemService.prepararNovoJogo();
         Personagem heroi = personagemService.buscarPersonagem();
-        heroi.setVida(100);
-        personagemService.reiniciarInventario();
 
         Cenario raiz = montarArvoreCenarios();
         cenarioService.carregarArvore(raiz);
