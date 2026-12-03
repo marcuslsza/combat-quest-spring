@@ -1,5 +1,6 @@
 # Combat Quest Spring — Aventura Solo (RPG)
 API REST desenvolvida em Java com Spring Boot para a disciplina de Linguagem de Programação II (Java), evoluindo o jogo Aventura Solo com conceitos de Orientação a Objetos, Collections, Streams e Lambdas, Tratamento de Exceções, Testes Unitários e Árvores Binárias de Decisão.
+**Repositório no GitHub:** [Combat Quest Spring](https://github.com/marcuslsza/combat-quest-spring)
 
 ---
 
