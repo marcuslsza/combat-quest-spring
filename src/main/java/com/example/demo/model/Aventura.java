@@ -8,17 +8,16 @@ import java.util.Set;
 @Getter
 @Setter
 public class Aventura {
-    private int cenarioAtual; // 1, 2 ou 3
-    private String nomeCenario;
+    private Cenario cenarioAtual;
+    private String mensagem;
     private Batalha batalhaAtual;
     private boolean aventuraConcluida;
-    private Set<Integer> cenariosConcluidos;
     private boolean gameOver;
 
-    public Aventura(int cenarioAtual, String nomeCenario, Batalha batalhaAtual) {
+    public Aventura(Cenario cenarioAtual, Batalha batalhaAtual, String mensagem) {
         this.cenarioAtual = cenarioAtual;
-        this.nomeCenario = nomeCenario;
         this.batalhaAtual = batalhaAtual;
+        this.mensagem = mensagem;
         this.aventuraConcluida = false;
         this.gameOver = false;
     }

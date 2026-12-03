@@ -46,7 +46,8 @@ public class Cenario {
 
     public void escolhe_direita() {
         if (this.estado == EstadoJogo.EM_DECISAO) {
-            this.estado = EstadoJogo.VITORIA;
+            this.estado = EstadoJogo.DERROTA;
+            this.vitoria = false;
         } else {
             throw new IllegalStateException("Não há decisão em andamento.");
         }
@@ -54,7 +55,8 @@ public class Cenario {
 
     public void escolhe_esquerda() {
         if (this.estado == EstadoJogo.EM_DECISAO) {
-            this.estado = EstadoJogo.DERROTA;
+            this.estado = EstadoJogo.VITORIA;
+            this.vitoria = true;
         } else {
             throw new IllegalStateException("Não há decisão em andamento.");
         }
@@ -71,6 +73,7 @@ public class Cenario {
     public void agora_perdeu() {
         if (this.estado == EstadoJogo.EM_COMBATE) {
             this.estado = EstadoJogo.DERROTA;
+            this.vitoria = false;
         } else {
             throw new IllegalStateException("Não há combate em andamento.");
         }
@@ -79,45 +82,9 @@ public class Cenario {
     public void agora_venceu() {
         if (this.estado == EstadoJogo.EM_COMBATE) {
             this.estado = EstadoJogo.VITORIA;
+            this.vitoria = true;
         } else {
             throw new IllegalStateException("Não há combate em andamento.");
         }
     }
-
-    // Getters
-    public String get_nome() {
-        return nome;
-    };
-
-    public String get_desc() {
-        return descricao;
-    };
-
-    public Inimigo get_inimigo() {
-        return inimigo;
-    };
-
-    public boolean get_vitoria() {
-        return vitoria;
-    };
-
-    public EstadoJogo get_estado() {
-        return estado;
-    };
-
-    public Cenario get_no_esq() {
-        return esquerda;
-    };
-
-    public Cenario get_no_dir() {
-        return direita;
-    };
-
-    public String get_op_esq() {
-        return esquerda.getNome();
-    };
-
-    public String get_op_dir() {
-        return direita.getNome();
-    };
 }

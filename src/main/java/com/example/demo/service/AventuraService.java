@@ -3,8 +3,9 @@ package com.example.demo.service;
 import com.example.demo.model.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.example.demo.exception.VidaInsuficienteException;
 
-import java.util.Set;
+import java.util.Map;
 
 @Service
 public class AventuraService {
@@ -12,122 +13,208 @@ public class AventuraService {
     @Autowired
     private PersonagemService personagemService;
 
+    @Autowired
+    private CenarioService cenarioService;
+
     private Aventura aventuraAtual;
 
-    // 1. Inicia no cenário escolhido pelo jogador (1, 2 ou 3)
-    public Aventura iniciarAventura(int cenarioInicial) {
+    // 1. Monta a árvore e inicia no nó raiz
+    public Aventura iniciarAventura() {
         Personagem heroi = personagemService.buscarPersonagem();
         heroi.setVida(100);
+        personagemService.reiniciarInventario();
 
-        this.aventuraAtual = montarCenario(cenarioInicial, heroi);
+        Cenario raiz = montarArvoreCenarios();
+        cenarioService.carregarArvore(raiz);
+
+        Cenario primeiroCenario = cenarioService.iniciarCenarioAtual();
+        Batalha batalha = criarBatalhaSeHouverInimigo(primeiroCenario, heroi);
+
+        this.aventuraAtual = new Aventura(
+                primeiroCenario,
+                batalha,
+                "Aventura iniciada em: " + primeiroCenario.getNome());
         return this.aventuraAtual;
     }
 
-    // 2. Executa o turno
+    // 2. Executa turno de combate (1 = Atacar, 2 = Curar)
     public Aventura jogarTurno(int opcao) {
-        if (aventuraAtual == null || aventuraAtual.isGameOver() || aventuraAtual.isAventuraConcluida()) {
-            return aventuraAtual;
+        validarAventuraAtiva();
+
+        Cenario cenario = cenarioService.getCenarioAtual();
+        if (cenario.getEstado() != EstadoJogo.EM_COMBATE) {
+            throw new IllegalStateException("Este cenário não está em combate. Use /escolher/{direcao} ou /avancar.");
         }
 
         Batalha batalha = aventuraAtual.getBatalhaAtual();
-
-        if (batalha.isEncerrada()) {
-            batalha.setMensagemUltimoTurno(
-                    "Inimigo derrotado! Escolha o próximo cenário via /aventura/ir-para/{numero}.");
-            return aventuraAtual;
-        }
-
         Personagem heroi = batalha.getPersonagem();
         Inimigo inimigo = batalha.getInimigo();
         StringBuilder log = new StringBuilder();
 
         if (opcao == 1) {
-            int dano = 25;
+            int dano = heroi.getDano();
             inimigo.setVida(Math.max(0, inimigo.getVida() - dano));
-            if (heroi instanceof Atacar atacante) {
-                log.append(atacante.atacar()).append(" Causou ").append(dano).append(" de dano! ");
-            } else {
-                log.append("Você causou ").append(dano).append(" de dano! ");
-            }
+            log.append(heroi.atacar()).append(" ");
         } else if (opcao == 2) {
-            personagemService.recuperarVida(20);
-            log.append("Você bebeu uma poção (+20 HP)! ");
+            Item pocao = personagemService.usarPocaoCura();
+            log.append("Você usou ").append(pocao.getNome())
+                    .append(" (+").append(pocao.getCura()).append(" HP)! ")
+                    .append("Poções restantes: ").append(heroi.getInventario().size()).append(". ");
+        } else {
+            throw new IllegalArgumentException("Opção inválida! Use 1 para Atacar ou 2 para Curar.");
         }
 
-        // Checa vitória na batalha atual
+        // Verifica vitória no nó atual
         if (inimigo.getVida() <= 0) {
             batalha.setEncerrada(true);
+            cenarioService.finalizarCombate(true);
+            personagemService.recuperarVida(100);
 
-            // Registra que este cenário específico foi vencido
-            aventuraAtual.getCenariosConcluidos().add(aventuraAtual.getCenarioAtual());
+            log.append(inimigo.getNome())
+                    .append(" derrotado! Sua vida foi restaurada ao máximo (100 HP). ");
 
-            // Só zera o jogo quando os 3 cenários estiverem na lista de concluídos
-            if (aventuraAtual.getCenariosConcluidos().size() == 3) {
-                aventuraAtual.setAventuraConcluida(true);
-                log.append(inimigo.getNome()).append(" caiu! Você completou TODOS os 3 cenários!");
-            } else {
-                log.append(inimigo.getNome()).append(" derrotado! Cenários concluídos: ")
-                        .append(aventuraAtual.getCenariosConcluidos())
-                        .append(". Escolha o próximo em /aventura/ir-para/{1, 2 ou 3}.");
+            if ("Vampiro Nobre".equalsIgnoreCase(inimigo.getNome())) {
+                Item espadaForte = new Item("Espada de Prata", "ARMA", 0, 5);
+                personagemService.equiparArma(espadaForte);
+                log.append("Você obteve a ")
+                        .append(espadaForte.getNome())
+                        .append(" (+5 de dano)! Dano atual: ")
+                        .append(heroi.getDano())
+                        .append(". ");
             }
 
+            log.append("Chame POST /aventura/avancar para continuar.");
             batalha.setMensagemUltimoTurno(log.toString());
+            aventuraAtual.setMensagem(log.toString());
             return aventuraAtual;
         }
 
-        // Contra-ataque do Inimigo
+        // Contra-ataque do inimigo
         int danoInimigo = inimigo.getDano();
         personagemService.receberDano(danoInimigo);
-        log.append(inimigo.getNome()).append(" atacou e causou ").append(danoInimigo).append(" de dano!");
+        log.append(inimigo.getNome()).append(" contra-atacou e causou ").append(danoInimigo).append(" de dano!");
 
         if (heroi.getVida() <= 0) {
             batalha.setEncerrada(true);
+            cenarioService.finalizarCombate(false);
             aventuraAtual.setGameOver(true);
-            log.append(" Você morreu! Fim de aventura.");
+            log.append(" Você morreu! Chame POST /aventura/avancar para ver o desfecho.");
         }
 
         batalha.setMensagemUltimoTurno(log.toString());
+        aventuraAtual.setMensagem(log.toString());
         return aventuraAtual;
     }
 
-    // 3. Viaja para qualquer cenário escolhido pelo jogador
-    public Aventura irParaCenario(int destino) {
-        if (aventuraAtual == null) {
-            throw new RuntimeException("Inicie a aventura primeiro.");
-        }
-        if (!aventuraAtual.getBatalhaAtual().isEncerrada()) {
-            aventuraAtual.getBatalhaAtual()
-                    .setMensagemUltimoTurno("Você não pode sair no meio da batalha! Derrote o inimigo atual primeiro.");
-            return aventuraAtual;
-        }
-        if (aventuraAtual.getCenariosConcluidos().contains(destino)) {
-            aventuraAtual.getBatalhaAtual()
-                    .setMensagemUltimoTurno("Você já limpou o cenário " + destino + "! Escolha outro.");
-            return aventuraAtual;
-        }
-        if (aventuraAtual.isGameOver() || aventuraAtual.isAventuraConcluida()) {
-            return aventuraAtual;
-        }
+    // 3. Escolhe esquerda ou direita quando o nó for de decisão
+    public Aventura escolherCaminho(String direcao) {
+        validarAventuraAtiva();
 
-        // Salva o histórico de cenários já vencidos antes de trocar de tela
-        Set<Integer> historico = aventuraAtual.getCenariosConcluidos();
-        Personagem heroi = aventuraAtual.getBatalhaAtual().getPersonagem();
-
-        this.aventuraAtual = montarCenario(destino, heroi);
-        this.aventuraAtual.setCenariosConcluidos(historico); // Restaura o histórico na nova tela
-
-        return this.aventuraAtual;
+        Map<String, Object> resultado = cenarioService.escolherCaminho(direcao);
+        String msg = resultado.get("mensagem") + " Chame POST /aventura/avancar para seguir.";
+        aventuraAtual.setMensagem(msg);
+        return aventuraAtual;
     }
 
-    private Aventura montarCenario(int numero, Personagem heroi) {
-        return switch (numero) {
-            case 1 -> new Aventura(1, "1. Floresta dos Goblins",
-                    new Batalha(heroi, new Inimigo("Goblin Batedor", 50, 10)));
-            case 2 -> new Aventura(2, "2. Cripta Esquecida",
-                    new Batalha(heroi, new Inimigo("Vampiro Nobre", 80, 15)));
-            case 3 -> new Aventura(3, "3. Trono das Sombras (Chefe)",
-                    new Batalha(heroi, new Inimigo("Conde Drácula", 120, 20)));
-            default -> throw new IllegalArgumentException("Cenário inválido! Escolha 1, 2 ou 3.");
-        };
+    // 4. Move para o próximo nó da árvore (esquerda ou direita conforme o estado)
+    public Aventura avancarCenario() {
+        if (aventuraAtual == null) {
+            throw new IllegalStateException("Inicie a aventura primeiro em POST /aventura/iniciar.");
+        }
+
+        Map<String, Object> resultado = cenarioService.avancarParaProximoCenario();
+        Cenario proximo = (Cenario) resultado.get("cenarioAtual");
+        aventuraAtual.setCenarioAtual(proximo);
+
+        // Se chegou em um nó folha, encerra a aventura sem chamar iniciarCenarioAtual()
+        if (proximo.isFolha()) {
+            aventuraAtual.setBatalhaAtual(null);
+            if (proximo.isVitoria()) {
+                aventuraAtual.setAventuraConcluida(true);
+            } else {
+                aventuraAtual.setGameOver(true);
+            }
+            aventuraAtual.setMensagem((String) resultado.get("aviso"));
+            return aventuraAtual;
+        }
+
+        cenarioService.iniciarCenarioAtual();
+        Personagem heroi = personagemService.buscarPersonagem();
+        Batalha novaBatalha = criarBatalhaSeHouverInimigo(proximo, heroi);
+
+        aventuraAtual.setBatalhaAtual(novaBatalha);
+        aventuraAtual.setMensagem("Você entrou em: " + proximo.getNome() + " — " + proximo.getDescricao());
+        return aventuraAtual;
+    }
+
+    public Aventura verAventura() {
+        return aventuraAtual;
+    }
+
+    private Batalha criarBatalhaSeHouverInimigo(Cenario cenario, Personagem heroi) {
+        if (cenario.getInimigo() != null) {
+            return new Batalha(heroi, cenario.getInimigo());
+        }
+        return null;
+    }
+
+    private void validarAventuraAtiva() {
+        if (aventuraAtual == null) {
+            throw new IllegalStateException("Inicie a aventura primeiro.");
+        }
+        Personagem heroi = personagemService.buscarPersonagem();
+        if (heroi.getVida() <= 0) {
+            throw new VidaInsuficienteException("Seu personagem está sem vida e não pode realizar ações!");
+        }
+        if (aventuraAtual.isGameOver() || aventuraAtual.isAventuraConcluida()) {
+            throw new IllegalStateException("A aventura já foi encerrada.");
+        }
+    }
+
+    // Montagem da árvore binária (6 nós: combates, decisão e finais)
+    private Cenario montarArvoreCenarios() {
+        // Nós folha (Finais)
+        Cenario fimVitoria = new Cenario(
+                "Salão Libertado",
+                "Você derrotou o Conde Drácula e salvou o reino!",
+                null, null, null);
+        fimVitoria.setVitoria(true);
+
+        Cenario fimDerrota = new Cenario(
+                "Abismo das Sombras",
+                "Suas forças se esgotaram e as trevas venceram.",
+                null, null, null);
+
+        // Nível 2: Chefe final
+        Cenario tronoSombras = new Cenario(
+                "Trono das Sombras",
+                "O Conde Drácula aguarda no altar.",
+                new Inimigo("Conde Drácula", 120, 20),
+                fimVitoria,
+                fimDerrota);
+
+        // Nível 2: Combate intermediário
+        Cenario criptaEsquecida = new Cenario(
+                "Cripta Esquecida",
+                "Um Vampiro Nobre guarda a passagem para o trono.",
+                new Inimigo("Vampiro Nobre", 80, 15),
+                tronoSombras,
+                fimDerrota);
+
+        // Nível 1: Nó de decisão (sem inimigo)
+        Cenario encruzilhada = new Cenario(
+                "Encruzilhada da Névoa",
+                "Escolha 'esquerda' para passar pela Cripta Esquecida ou 'direita' para ir direto ao Trono das Sombras.",
+                null,
+                criptaEsquecida,
+                tronoSombras);
+
+        // Nível 0: Raiz
+        return new Cenario(
+                "Floresta dos Goblins",
+                "Um Goblin Batedor bloqueia a entrada da floresta.",
+                new Inimigo("Goblin Batedor", 50, 10),
+                encruzilhada,
+                fimDerrota);
     }
 }

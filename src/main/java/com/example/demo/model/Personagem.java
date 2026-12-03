@@ -1,5 +1,8 @@
 package com.example.demo.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -11,14 +14,13 @@ import lombok.Setter;
  */
 @Data
 @NoArgsConstructor
-// @AllArgsConstructor
 @Getter
-@Setter // Já vão nos dar os getters e setters dos atributos da classe sem precisar
-        // implementar.
+@Setter
 public abstract class Personagem {
     private String nome;
     private int vida;
     private int dano = 10;
+    private List<Item> inventario = new ArrayList<>();
 
     public Personagem(String n, int v) {
         this.nome = n;

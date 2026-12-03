@@ -14,13 +14,18 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(PersonagemInexistenteException.class)
-    public ResponseEntity> handlePersonagemInexistente(PersonagemInexistenteException ex) {
+    public ResponseEntity<Map<String, String>> handlePersonagemInexistente(PersonagemInexistenteException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("erro", "Personagem inexistente", "mensagem", ex.getMessage()));
     }
 
-    @ExceptionHandler({VidaInsuficienteException.class, ItemIndisponivelException.class, IllegalStateException.class})
-    public ResponseEntity> handleRegraNegocio(RuntimeException ex) {
+    @ExceptionHandler({
+            VidaInsuficienteException.class,
+            ItemIndisponivelException.class,
+            IllegalArgumentException.class,
+            IllegalStateException.class
+    })
+    public ResponseEntity<Map<String, String>> handleRegraNegocio(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("erro", "Ação inválida", "mensagem", ex.getMessage()));
     }

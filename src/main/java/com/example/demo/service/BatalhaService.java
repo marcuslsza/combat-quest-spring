@@ -51,7 +51,8 @@ public class BatalhaService {
         // Verifica se o inimigo morreu antes de contra-atacar
         if (inimigo.getVida() <= 0) {
             batalhaAtual.setEncerrada(true);
-            log.append(inimigo.getNome()).append(" foi derrotado! Você venceu!");
+            personagemService.recuperarVida(100);
+            log.append(inimigo.getNome()).append(" foi derrotado! Você venceu e recuperou toda a vida!");
             batalhaAtual.setMensagemUltimoTurno(log.toString());
             return batalhaAtual;
         }

@@ -12,22 +12,28 @@ public class AventuraController {
     @Autowired
     private AventuraService aventuraService;
 
-    // Agora o jogador escolhe por onde começar: POST
-    // http://localhost:8080/aventura/iniciar/2
-    @PostMapping("/iniciar/{cenario}")
-    public Aventura iniciar(@PathVariable int cenario) {
-        return aventuraService.iniciarAventura(cenario);
+    @PostMapping("/iniciar")
+    public Aventura iniciar() {
+        return aventuraService.iniciarAventura();
     }
 
-    // Joga o turno: POST http://localhost:8080/aventura/acao/1
     @PostMapping("/acao/{opcao}")
     public Aventura agir(@PathVariable int opcao) {
         return aventuraService.jogarTurno(opcao);
     }
 
-    // Escolhe o próximo destino: POST http://localhost:8080/aventura/ir-para/3
-    @PostMapping("/ir-para/{destino}")
-    public Aventura irPara(@PathVariable int destino) {
-        return aventuraService.irParaCenario(destino);
+    @PostMapping("/escolher/{direcao}")
+    public Aventura escolher(@PathVariable String direcao) {
+        return aventuraService.escolherCaminho(direcao);
+    }
+
+    @PostMapping("/avancar")
+    public Aventura avancar() {
+        return aventuraService.avancarCenario();
+    }
+
+    @GetMapping
+    public Aventura status() {
+        return aventuraService.verAventura();
     }
 }
