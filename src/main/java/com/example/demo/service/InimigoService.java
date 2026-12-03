@@ -13,4 +13,12 @@ public class InimigoService {
 
         return inimigoService;
     }
+
+    public Inimigo buscarInimigo() {
+        return inimigoService;
+    }
+
+    public int buscarAtq() {
+        return inimigoService.getDano();
+    }
 }

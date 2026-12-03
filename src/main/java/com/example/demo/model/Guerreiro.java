@@ -7,7 +7,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class Guerreiro extends Personagem {
+public class Guerreiro extends Personagem implements Atacar {
     int forca;
 
     public Guerreiro(String nome, int vida) {

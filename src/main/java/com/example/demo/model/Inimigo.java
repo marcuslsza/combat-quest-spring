@@ -11,9 +11,8 @@ import lombok.Setter;
 @AllArgsConstructor
 @Getter
 @Setter
-public abstract class Inimigo {
+public class Inimigo {
     private String nome; /// Nome do inimigo.
     private int vida; /// Atributo de ataque do inimigo.
     private int dano;
-
 }
